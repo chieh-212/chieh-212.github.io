@@ -63,9 +63,73 @@ const { title = "EH's blog" } = Astro.props;
         
         header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 1.5rem; margin-bottom: 4rem; }
         .logo { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
-        nav { display: flex; align-items: center; gap: 1.5rem; font-size: 0.95rem; }
+        nav { display: flex; align-items: center; flex-wrap: wrap; gap: 1.5rem; font-size: 0.95rem; }
         #theme-toggle { background: var(--btn-bg); color: var(--text-color); border: 1px solid var(--btn-border); padding: 0.4rem 0.75rem; border-radius: 4px; cursor: pointer; font-size: 0.85rem; }
         #theme-toggle:hover { border-color: var(--text-color); }
+
+        .physics-widget {
+            position: relative;
+            display: inline-flex;
+            flex: 0 0 7.5rem;
+            width: 7.5rem;
+            height: 2.5rem;
+            vertical-align: middle;
+        }
+        .physics-slot,
+        .physics-block {
+            position: absolute;
+            inset: 0;
+            box-sizing: border-box;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+        }
+        .physics-slot {
+            border: 2px dashed color-mix(in srgb, var(--text-color) 50%, transparent);
+            border-radius: 0.65rem;
+            pointer-events: none;
+        }
+        .physics-block {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 0.35rem;
+            border: 1px solid rgb(255 255 255 / 62%);
+            border-radius: 0.65rem;
+            background:
+                linear-gradient(145deg, rgb(255 255 255 / 62%), rgb(255 255 255 / 13%) 48%, rgb(255 255 255 / 34%)),
+                linear-gradient(35deg, rgb(112 179 255 / 13%), rgb(255 255 255 / 12%));
+            color: var(--text-color);
+            font: inherit;
+            font-size: 0.9rem;
+            line-height: 1;
+            white-space: nowrap;
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+            -webkit-backdrop-filter: blur(16px) saturate(185%);
+            backdrop-filter: blur(16px) saturate(185%);
+            box-shadow:
+                inset 0 1px 1px rgb(255 255 255 / 76%),
+                inset 0 -1px 2px rgb(255 255 255 / 18%),
+                0 4px 14px rgb(0 0 0 / 14%);
+            transition: filter 160ms ease, box-shadow 160ms ease;
+        }
+        .physics-block:hover {
+            filter: brightness(1.08);
+            box-shadow: inset 0 1px 1px rgb(255 255 255 / 82%), 0 6px 20px rgb(0 0 0 / 20%);
+        }
+        .physics-block:active { cursor: grabbing; }
+        .physics-block:focus-visible { outline: 2px solid var(--link-hover); outline-offset: 3px; }
+        .physics-block.is-floating {
+            position: fixed;
+            z-index: 9999;
+            inset: auto;
+            width: 7.5rem;
+            height: 2.5rem;
+            margin: 0;
+            box-shadow: inset 0 1px 1px rgb(255 255 255 / 76%), 0 8px 24px rgb(0 0 0 / 24%);
+        }
         
         main { flex: 1; }
         footer { border-top: 1px solid var(--border-color); padding-top: 2rem; margin-top: 4rem; font-size: 0.85rem; color: var(--text-muted); }
@@ -77,6 +141,7 @@ const { title = "EH's blog" } = Astro.props;
 
         @media (max-width: 600px) {
             header { flex-direction: column; align-items: flex-start; gap: 1rem; }
+            nav { gap: 0.9rem; }
         }
     </style>
 </head>
@@ -87,6 +152,10 @@ const { title = "EH's blog" } = Astro.props;
             <nav>
                 <a href="/">posts</a>
                 <a href="/about">about</a>
+                <span class="physics-widget">
+                    <span id="physics-slot" class="physics-slot" aria-hidden="true"></span>
+                    <button id="physics-block" class="physics-block" type="button" aria-label="Drag or toss the face block">´-ω-)b</button>
+                </span>
                 <button id="theme-toggle">toggle theme</button>
             </nav>
         </header>
@@ -99,6 +168,143 @@ const { title = "EH's blog" } = Astro.props;
             <p>&copy; 2026 EH. Minimalist Blog.</p>
         </footer>
     </div>
+
+    <script>
+        const block = document.querySelector<HTMLButtonElement>('#physics-block');
+        const slot = document.querySelector<HTMLElement>('#physics-slot');
+
+        if (block && slot) {
+            let x = 0;
+            let y = 0;
+            let vx = 0;
+            let vy = 0;
+            let frame = 0;
+            let previousTime = 0;
+            let dragging = false;
+            let active = false;
+            let grabX = 0;
+            let grabY = 0;
+            let lastX = 0;
+            let lastY = 0;
+            let lastTime = 0;
+
+            const placeAt = (left: number, top: number) => {
+                block.style.left = `${left}px`;
+                block.style.top = `${top}px`;
+            };
+
+            const animate = (time: number) => {
+                if (!active) return;
+                const dt = Math.min((time - (previousTime || time)) / 1000, 0.032);
+                previousTime = time;
+
+                if (!dragging) {
+                    const width = block.offsetWidth;
+                    const height = block.offsetHeight;
+                    const floor = innerHeight - height;
+                    x += vx * dt;
+                    y += vy * dt;
+                    vy += 1800 * dt;
+                    vx *= Math.pow(0.985, dt * 60);
+
+                    if (x < 0) { x = 0; vx = Math.abs(vx) * 0.55; }
+                    if (x + width > innerWidth) { x = innerWidth - width; vx = -Math.abs(vx) * 0.55; }
+                    if (y < 0) { y = 0; vy = Math.abs(vy) * 0.45; }
+                    if (y > floor) {
+                        y = floor;
+                        vy = -Math.abs(vy) * 0.48;
+                        vx *= 0.86;
+                        if (Math.abs(vy) < 70) vy = 0;
+                    }
+                    placeAt(x, y);
+
+                    if (y === floor && Math.abs(vy) < 1 && Math.abs(vx) < 2) {
+                        vy = 0;
+                        vx = 0;
+                        frame = 0;
+                        return;
+                    }
+                }
+                frame = requestAnimationFrame(animate);
+            };
+
+            block.addEventListener('click', () => {
+                if (active) return;
+                const rect = block.getBoundingClientRect();
+                block.style.width = `${rect.width}px`;
+                block.style.height = `${rect.height}px`;
+                active = true;
+                block.classList.add('is-floating');
+                x = rect.left;
+                y = rect.top;
+                vx = 0;
+                vy = 0;
+                previousTime = 0;
+                placeAt(x, y);
+                frame = requestAnimationFrame(animate);
+            });
+
+            block.addEventListener('pointerdown', (event) => {
+                if (!active) return;
+                event.preventDefault();
+                block.setPointerCapture(event.pointerId);
+                if (frame) cancelAnimationFrame(frame);
+                frame = 0;
+                dragging = true;
+                grabX = event.clientX - x;
+                grabY = event.clientY - y;
+                lastX = event.clientX;
+                lastY = event.clientY;
+                lastTime = performance.now();
+                vx = 0;
+                vy = 0;
+            });
+
+            block.addEventListener('pointermove', (event) => {
+                if (!dragging) return;
+                const now = performance.now();
+                const elapsed = Math.max((now - lastTime) / 1000, 0.001);
+                x = Math.max(0, Math.min(innerWidth - block.offsetWidth, event.clientX - grabX));
+                y = Math.max(0, Math.min(innerHeight - block.offsetHeight, event.clientY - grabY));
+                vx = (event.clientX - lastX) / elapsed;
+                vy = (event.clientY - lastY) / elapsed;
+                lastX = event.clientX;
+                lastY = event.clientY;
+                lastTime = now;
+                placeAt(x, y);
+            });
+
+            const release = () => {
+                if (!dragging) return;
+                dragging = false;
+                const blockRect = block.getBoundingClientRect();
+                const slotRect = slot.getBoundingClientRect();
+                const overlapsSlot = blockRect.left < slotRect.right && blockRect.right > slotRect.left &&
+                    blockRect.top < slotRect.bottom && blockRect.bottom > slotRect.top;
+
+                if (overlapsSlot) {
+                    active = false;
+                    if (frame) cancelAnimationFrame(frame);
+                    frame = 0;
+                    block.classList.remove('is-floating');
+                    block.style.left = '';
+                    block.style.top = '';
+                    block.style.width = '';
+                    block.style.height = '';
+                    vx = 0;
+                    vy = 0;
+                    return;
+                }
+
+                previousTime = 0;
+                if (!frame) frame = requestAnimationFrame(animate);
+            };
+
+            block.addEventListener('pointerup', release);
+            block.addEventListener('pointercancel', release);
+        }
+
+    </script>
 
     <script>
         const toggleBtn = document.getElementById('theme-toggle');
