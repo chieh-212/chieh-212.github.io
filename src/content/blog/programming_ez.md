@@ -141,79 +141,75 @@ int main(){
 BFS + 二分可以解決這題
 ##### solve.cpp
 ```
-#include<iostream>
 #include<bits/stdc++.h>
 using namespace std;
-int M, N, q;
-int si, sj;
-int nx, ny;
-int R=0;
-int xm[4] = {0, 1, 0, -1};
-int ym[4] = {1, 0, -1, 0};
-int cnt = 0;
-vector<vector<int>> board(600, vector<int>(600, 0));
+
 struct boom{
     int x, y, r;
 };
-bool bfs(int r){
+int maze[600][600];
+int M, N, q;
+int si, sj;
+int move[4][2] = {
+    {1, 0},
+    {0, 1},
+    {-1, 0},
+    {0, -1}};
+int bfs(int r){
     queue<boom> qu;
     qu.push({si, sj, r});
-    vector<vector<int>> ans(600, vector<int>(600, -1));
+    int cnt =1;
+    vector<vector<int>> ans(600, vector<int> (600, -1));
     ans[si][sj] = r;
-    cnt = 0;
-    cnt+=1;
     while(!qu.empty()){
         auto[x, y, r] = qu.front();
         qu.pop();
-        if(r<=0) continue;
-        if(r<ans[x][y]){
+        if(r<=0 || ans[x][y] > r){
             continue;
         }
         for(int i=0; i<4; i++){
-            nx = x + xm[i];
-            ny = y + ym[i];
+            int nx = x + move[i][0];
+            int ny = y + move[i][1];
             int nr = r-1;
-            if(nx>=1&&nx<=M&&ny>=1&&ny<=N&&board[nx][ny]!=-1){
-                if(board[nx][ny]>0){
-                    if(board[nx][ny]>nr){
-                        nr = board[nx][ny];
+            if(nx>=0 && nx<=M-1 && ny>=0 && ny<=N-1 && maze[nx][ny]!=-1){
+                if(maze[nx][ny]>0){
+                    if(maze[nx][ny] > nr){
+                        nr = maze[nx][ny];
                     }
                 }
-                if(nr > ans[nx][ny]){
-                    if(ans[nx][ny] == -1){
+                if(ans[nx][ny] == -1){
                         cnt++;
-                    }
-                    qu.push({nx, ny, nr});
-                    ans[nx][ny] = nr;
                 }
+                ans[nx][ny] = nr;
+                qu.push({nx, ny, nr});
             }
         }
-        if(cnt>=q) return true;
     }
-    return false;
+    return cnt;
 }
 int main(){
     cin>>M>>N>>q;
-    for(int i=1; i<=M; i++){
-        for(int j=1; j<=N; j++){
-            cin>>board[i][j];
-            if(board[i][j]==-2){
-                si=i;
-                sj=j;
+    for(int i=0; i<M; i++){
+        for(int j=0; j<N; j++){
+            cin>>maze[i][j];
+            if(maze[i][j] == -2){
+                si = i;
+                sj = j;
             }
         }
     }
-    int left =0, right = N*M;
-    while(left<right){
-        int mid = (left+right)/2;
-        if(bfs(mid)){
-            right = mid;
+    int l = 0;
+    int r = M*N;
+    while(l<r){
+        int mid = (l+r)/2;
+        if(bfs(mid)>=q){
+            r = mid;
         }
         else{
-            left = mid+1;
+            l = mid+1;
         }
     }
-    cout<<left<<endl;
+    cout<<l<<endl;
     return 0;
 }
 ```
