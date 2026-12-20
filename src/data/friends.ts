@@ -1,6 +1,7 @@
 import xzhiyouu from '../assets/xzhiyouu.png';
 import wei from '../assets/wei.png';
 import cgm from '../assets/cgm.png';
+import r3xdj from '../assets/r3xdj.png';
 
 export interface Friend {
     name: string;
@@ -28,5 +29,11 @@ export const friends: Friend[] = [
         url: 'https://cgm-csie.me/',
         description: 'idk what is 2.718281828459045235360287 and how to describe him(X)',
         avatar: cgm.src,
+    },
+    {
+        name: 'R3X DJ',
+        url: 'https://r3xdj.pages.dev/',
+        description: 'my first friend in cybersecurity who loves cryptography and mathematics orz',
+        avatar: r3xdj.src,
     },
 ];
