@@ -1,0 +1,232 @@
+<span class="physics-widget">
+    <span id="physics-slot" class="physics-slot" aria-hidden="true"></span>
+    <button id="physics-block" class="physics-block" type="button" aria-label="Drag or toss the face block">´-ω-)b</button>
+</span>
+
+<svg aria-hidden="true" focusable="false" width="0" height="0" style="position: absolute; overflow: hidden">
+    <defs>
+        <filter id="liquid_glass_filter" x="-25%" y="-50%" width="150%" height="200%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.012 0.035" numOctaves="2" seed="7" result="noise" />
+            <feGaussianBlur in="noise" stdDeviation="1.2" result="map" />
+            <feDisplacementMap in="SourceGraphic" in2="map" scale="24" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+    </defs>
+</svg>
+
+<script>
+    const block = document.querySelector<HTMLButtonElement>('#physics-block');
+    const slot = document.querySelector<HTMLElement>('#physics-slot');
+
+    if (block && slot) {
+        let x = 0;
+        let y = 0;
+        let vx = 0;
+        let vy = 0;
+        let frame = 0;
+        let previousTime = 0;
+        let dragging = false;
+        let active = false;
+        let returnedToSlot = false;
+        let grabX = 0;
+        let grabY = 0;
+        let lastX = 0;
+        let lastY = 0;
+        let lastTime = 0;
+
+        const placeAt = (left: number, top: number) => {
+            block.style.left = `${left}px`;
+            block.style.top = `${top}px`;
+        };
+
+        const animate = (time: number) => {
+            if (!active) return;
+            const dt = Math.min((time - (previousTime || time)) / 1000, 0.032);
+            previousTime = time;
+
+            if (!dragging) {
+                const width = block.offsetWidth;
+                const height = block.offsetHeight;
+                const floor = innerHeight - height;
+                x += vx * dt;
+                y += vy * dt;
+                vy += 1800 * dt;
+                vx *= Math.pow(0.985, dt * 60);
+
+                if (x < 0) { x = 0; vx = Math.abs(vx) * 0.55; }
+                if (x + width > innerWidth) { x = innerWidth - width; vx = -Math.abs(vx) * 0.55; }
+                if (y < 0) { y = 0; vy = Math.abs(vy) * 0.45; }
+                if (y > floor) {
+                    y = floor;
+                    vy = -Math.abs(vy) * 0.48;
+                    vx *= 0.86;
+                    if (Math.abs(vy) < 70) vy = 0;
+                }
+                placeAt(x, y);
+
+                if (y === floor && Math.abs(vy) < 1 && Math.abs(vx) < 2) {
+                    vy = 0;
+                    vx = 0;
+                    frame = 0;
+                    return;
+                }
+            }
+            frame = requestAnimationFrame(animate);
+        };
+
+        block.addEventListener('click', (event) => {
+            // 拖回原位後，pointerup 可能緊接著觸發同一次手勢的 click。
+            if (active || (returnedToSlot && event.detail > 0)) return;
+            const rect = block.getBoundingClientRect();
+            block.style.width = `${rect.width}px`;
+            block.style.height = `${rect.height}px`;
+            active = true;
+            block.classList.add('is-floating');
+            x = rect.left;
+            y = rect.top;
+            vx = 0;
+            vy = 0;
+            previousTime = 0;
+            placeAt(x, y);
+            frame = requestAnimationFrame(animate);
+        });
+
+        block.addEventListener('pointerdown', (event) => {
+            returnedToSlot = false;
+            if (!active) return;
+            event.preventDefault();
+            block.setPointerCapture(event.pointerId);
+            if (frame) cancelAnimationFrame(frame);
+            frame = 0;
+            dragging = true;
+            grabX = event.clientX - x;
+            grabY = event.clientY - y;
+            lastX = event.clientX;
+            lastY = event.clientY;
+            lastTime = performance.now();
+            vx = 0;
+            vy = 0;
+        });
+
+        block.addEventListener('pointermove', (event) => {
+            if (!dragging) return;
+            const now = performance.now();
+            const elapsed = Math.max((now - lastTime) / 1000, 0.001);
+            x = Math.max(0, Math.min(innerWidth - block.offsetWidth, event.clientX - grabX));
+            y = Math.max(0, Math.min(innerHeight - block.offsetHeight, event.clientY - grabY));
+            vx = (event.clientX - lastX) / elapsed;
+            vy = (event.clientY - lastY) / elapsed;
+            lastX = event.clientX;
+            lastY = event.clientY;
+            lastTime = now;
+            placeAt(x, y);
+        });
+
+        const release = () => {
+            if (!dragging) return;
+            dragging = false;
+            const blockRect = block.getBoundingClientRect();
+            const slotRect = slot.getBoundingClientRect();
+            const overlapsSlot = blockRect.left < slotRect.right && blockRect.right > slotRect.left &&
+                blockRect.top < slotRect.bottom && blockRect.bottom > slotRect.top;
+
+            if (overlapsSlot) {
+                returnedToSlot = true;
+                active = false;
+                if (frame) cancelAnimationFrame(frame);
+                frame = 0;
+                block.classList.remove('is-floating');
+                block.style.left = '';
+                block.style.top = '';
+                block.style.width = '';
+                block.style.height = '';
+                vx = 0;
+                vy = 0;
+                return;
+            }
+
+            previousTime = 0;
+            if (!frame) frame = requestAnimationFrame(animate);
+        };
+
+        block.addEventListener('pointerup', release);
+        block.addEventListener('pointercancel', release);
+    }
+</script>
+
+<style>
+    .physics-widget {
+        --physics-block-width: 7.5rem;
+        --physics-block-height: 2.5rem;
+        --physics-block-radius: 0.75rem;
+        grid-area: face;
+        position: relative;
+        display: inline-flex;
+        width: var(--physics-block-width);
+        height: var(--physics-block-height);
+        vertical-align: middle;
+    }
+    .physics-slot,
+    .physics-block {
+        position: absolute;
+        inset: 0;
+        box-sizing: border-box;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+    }
+    .physics-slot {
+        border: 1px dashed color-mix(in srgb, var(--text-color) 30%, transparent);
+        border-radius: var(--physics-block-radius);
+        pointer-events: none;
+    }
+    .physics-block {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 0.35rem;
+        border: 0;
+        border-radius: var(--physics-block-radius);
+        background: color-mix(in srgb, var(--bg-color) 38%, transparent);
+        color: var(--text-color);
+        font: inherit;
+        font-size: 0.9rem;
+        line-height: 1;
+        white-space: nowrap;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        -webkit-backdrop-filter: blur(10px) saturate(180%);
+        backdrop-filter: blur(10px) saturate(180%);
+        -webkit-backdrop-filter: blur(4px) url(#liquid_glass_filter);
+        backdrop-filter: blur(4px) saturate(180%) url(#liquid_glass_filter);
+        box-shadow:
+            inset 0 1px 1px color-mix(in srgb, var(--text-color) 12%, transparent),
+            inset 0 -1px 1px color-mix(in srgb, var(--text-color) 6%, transparent),
+            0 5px 16px rgb(0 0 0 / 18%);
+        transition: filter 160ms ease, box-shadow 160ms ease;
+    }
+    .physics-block:hover {
+        filter: brightness(1.06);
+        box-shadow:
+            inset 0 1px 1px color-mix(in srgb, var(--text-color) 16%, transparent),
+            inset 0 -1px 1px color-mix(in srgb, var(--text-color) 8%, transparent),
+            0 7px 22px rgb(0 0 0 / 22%);
+    }
+    .physics-block:active { cursor: grabbing; }
+    .physics-block:focus-visible { outline: 2px solid var(--link-hover); outline-offset: 3px; }
+    .physics-block.is-floating {
+        position: fixed;
+        z-index: 9999;
+        inset: auto;
+        width: var(--physics-block-width);
+        height: var(--physics-block-height);
+        margin: 0;
+        box-shadow:
+            inset 0 1px 1px color-mix(in srgb, var(--text-color) 12%, transparent),
+            inset 0 -1px 1px color-mix(in srgb, var(--text-color) 6%, transparent),
+            0 9px 28px rgb(0 0 0 / 30%);
+    }
+    @media (max-width: 640px) {
+        .physics-widget { --physics-block-width: 100%; }
+    }
+</style>

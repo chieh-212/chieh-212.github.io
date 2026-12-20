@@ -1,0 +1,59 @@
+---
+interface Props {
+    src?: string;
+    index: number;
+}
+
+const { src, index } = Astro.props;
+const icons = [
+    { name: 'sprout', tint: '#58a16f' },
+    { name: 'cat', tint: '#8a77cf' },
+    { name: 'ghost', tint: '#468dc9' },
+    { name: 'coffee', tint: '#d5964b' },
+];
+const icon = icons[index % icons.length];
+---
+
+<span class="avatar" style={`--tint: ${icon.tint}`} aria-hidden="true">
+    {src ? <img src={src} alt="" width="48" height="48" /> : (
+        <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+            {icon.name === 'sprout' && <g>
+                <path fill="#528965" d="M7 8h2v6H7zM2 4h4v1h1v1h1v3H5V8H3V7H2z"/>
+                <path fill="#78b864" d="M8 8V5h1V4h1V3h4v3h-1v1h-1v1z"/>
+                <path fill="#986e51" d="M4 13h2v-1h4v1h2v1H4z"/>
+            </g>}
+            {icon.name === 'cat' && <g>
+                <path fill="#7965ae" d="M2 3h1v1h2v1h6V4h2V3h1v9h-1v1H3v-1H2z"/>
+                <path fill="#fff" d="M5 7h1v2H5zm5 0h1v2h-1zM7 10h2v1H7z"/>
+                <path fill="#f4a3b5" d="M3 10h2v1H3zm8 0h2v1h-2z"/>
+            </g>}
+            {icon.name === 'ghost' && <g>
+                <path fill="#508ec4" d="M3 14V6h1V4h1V3h2V2h3v1h2v1h1v2h1v8h-2v-1h-2v1H7v-1H5v1z"/>
+                <path fill="#fff" d="M5 6h2v3H5zm5 0h2v3h-2z"/>
+                <path fill="#1f4168" d="M5 7h1v2H5zm5 0h1v2h-1z"/>
+            </g>}
+            {icon.name === 'coffee' && <g>
+                <path fill="#ac7852" d="M2 6h10v1h3v4h-3v1h-1v1H4v-1H3v-1H2z"/>
+                <path fill="#f9e8cc" d="M12 8h2v2h-2zM4 7h1v3H4z"/>
+                <path fill="#cb9a65" d="M1 13h13v1H1zM5 2h1v3H5zm3-1h1v3H8z"/>
+            </g>}
+        </svg>
+    )}
+</span>
+
+<style>
+    .avatar {
+        width: 48px;
+        height: 48px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--tint) 15%, var(--bg-color));
+    }
+    svg { width: 32px; height: 32px; }
+    img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+    @media (max-width: 640px) {
+        .avatar { width: 42px; height: 42px; }
+    }
+</style>

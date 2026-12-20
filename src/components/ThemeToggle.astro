@@ -1,0 +1,33 @@
+<button id="theme-toggle" type="button" aria-label="切換亮暗主題">
+    <span class="to-dark">dark</span>
+    <span class="to-light">light</span>
+</button>
+
+<script>
+    const root = document.documentElement;
+    document.getElementById('theme-toggle')?.addEventListener('click', () => {
+        const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        try {
+            localStorage.setItem('theme', next);
+        } catch {
+            // 即使無法記住偏好，當頁仍可切換。
+        }
+    });
+</script>
+
+<style>
+    button {
+        grid-area: theme;
+        background: transparent;
+        color: var(--text-color);
+        border: 1px solid var(--btn-border);
+        padding: 0.4rem 0.75rem;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 0.85rem;
+    }
+    button:hover { border-color: var(--text-color); }
+    .to-light, :global([data-theme="dark"]) .to-dark { display: none; }
+    :global([data-theme="dark"]) .to-light { display: inline; }
+</style>
